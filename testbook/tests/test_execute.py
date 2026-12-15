@@ -1,6 +1,7 @@
 import pytest
 
 from ..testbook import testbook
+from ..client import TestbookNotebookClient
 from ..exceptions import TestbookRuntimeError, TestbookError
 
 
@@ -42,7 +43,53 @@ def test_execute_cell_raises_error(notebook):
             notebook.inject('1/0', pop=True)
         except TestbookRuntimeError as e:
             assert e.eclass is ZeroDivisionError
+            assert e.ename == 'ZeroDivisionError'
             raise
+
+
+def test_execute_cell_raises_builtin_subclass_error(notebook):
+    with pytest.raises(TestbookRuntimeError) as excinfo:
+        notebook.inject('import missing_module_for_testbook', pop=True)
+    assert excinfo.value.eclass is ModuleNotFoundError
+
+
+@pytest.mark.parametrize(
+    'code',
+    [
+        # shares its name with jsonschema's class, imported through nbformat
+        'class ValidationError(Exception): pass\nraise ValidationError("bad")',
+        'class NotebookOnlyError(Exception): pass\nraise NotebookOnlyError("bad")',
+    ],
+)
+def test_execute_cell_raises_non_builtin_error(notebook, code):
+    with pytest.raises(TestbookRuntimeError) as excinfo:
+        notebook.inject(code, pop=True)
+    assert excinfo.value.eclass is None
+    assert excinfo.value.ename == code.split('raise ')[1].split('(')[0]
+
+
+@pytest.mark.parametrize(
+    'ename, eclass',
+    [
+        ('ZeroDivisionError', ZeroDivisionError),
+        ('ModuleNotFoundError', ModuleNotFoundError),
+        ('ValidationError', None),
+        ('print', None),
+        ('NotImplemented', None),
+    ],
+)
+def test_get_error_class(ename, eclass):
+    assert TestbookNotebookClient._get_error_class(ename) is eclass
+
+
+def test_execute_cell_by_index_sets_ename():
+    with testbook('testbook/tests/resources/inject.ipynb') as tb:
+        tb.inject('class NotebookOnlyError(Exception): pass', pop=True)
+        tb.inject('raise NotebookOnlyError("bad")', run=False)
+        with pytest.raises(TestbookRuntimeError) as excinfo:
+            tb.execute_cell(len(tb.cells) - 1)
+    assert excinfo.value.eclass is None
+    assert excinfo.value.ename == 'NotebookOnlyError'
 
 
 def test_testbook_with_execute(notebook):

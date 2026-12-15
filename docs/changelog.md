@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `TestbookRuntimeError.eclass` is now only set for built-in exceptions. An exception class defined in the notebook, or imported from another package, gives `eclass = None` instead of an unrelated class from the test process with the same name.
+- `TestbookRuntimeError` has a new `ename` attribute with the name of the exception raised in the notebook, so tests can check it when `eclass` is `None`.
+
 ## 0.4.2
 
 - Documentation and CoC updates to improve developer access (Thank you PyLadies Vancouver!)
