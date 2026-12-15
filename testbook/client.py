@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 from inspect import getsource
 from textwrap import dedent
-from typing import Any, Dict, List, Optional, Union
+from typing import Any
 
 from nbclient import NotebookClient
 from nbclient.exceptions import CellExecutionError
@@ -9,15 +9,15 @@ from nbformat.v4 import new_code_cell
 
 from .exceptions import (
     TestbookCellTagNotFoundError,
-    TestbookExecuteResultNotFoundError,
-    TestbookSerializeError,
-    TestbookRuntimeError,
     TestbookError,
+    TestbookExecuteResultNotFoundError,
+    TestbookRuntimeError,
+    TestbookSerializeError,
 )
 from .reference import TestbookObjectReference
 from .testbooknode import TestbookNode
 from .translators import PythonTranslator
-from .utils import random_varname, all_subclasses
+from .utils import all_subclasses, random_varname
 
 
 class TestbookNotebookClient(NotebookClient):
@@ -34,7 +34,7 @@ class TestbookNotebookClient(NotebookClient):
         kw['extra_arguments'] = ea
         super().__init__(nb, km=km, **kw)
 
-    def ref(self, name: str) -> Union[TestbookObjectReference, Any]:
+    def ref(self, name: str) -> TestbookObjectReference | Any:
         """
         Return a reference to an object in the kernel
         """
@@ -60,22 +60,18 @@ class TestbookNotebookClient(NotebookClient):
 
     @staticmethod
     def _construct_call_code(
-        func_name: str, args: Optional[List] = None, kwargs: Optional[Dict] = None
+        func_name: str, args: list | None = None, kwargs: dict | None = None
     ) -> str:
-        return """
-            {func_name}(*{args_list}, **{kwargs_dict})
-            """.format(
-            func_name=func_name,
-            args_list=PythonTranslator.translate(args) if args else [],
-            kwargs_dict=PythonTranslator.translate(kwargs) if kwargs else {},
-        )
+        return f"""
+            {func_name}(*{PythonTranslator.translate(args) if args else []}, **{PythonTranslator.translate(kwargs) if kwargs else {}})
+            """
 
     @property
     def cells(self):
         return self.nb.cells
 
     @staticmethod
-    def _execute_result(cell) -> List:
+    def _execute_result(cell) -> list:
         """
         Return data from execute_result outputs
         """
@@ -100,7 +96,7 @@ class TestbookNotebookClient(NotebookClient):
 
         return text.strip()
 
-    def _cell_index(self, tag: Union[int, str]) -> int:
+    def _cell_index(self, tag: int | str) -> int:
         """
         Get cell index from the cell tag
         """
@@ -115,9 +111,9 @@ class TestbookNotebookClient(NotebookClient):
             if 'tags' in metadata and tag in metadata['tags']:
                 return idx
 
-        raise TestbookCellTagNotFoundError("Cell tag '{}' not found".format(tag))
+        raise TestbookCellTagNotFoundError(f"Cell tag '{tag}' not found")
 
-    def execute_cell(self, cell, **kwargs) -> Union[Dict, List[Dict]]:
+    def execute_cell(self, cell, **kwargs) -> dict | list[dict]:  # type: ignore[override]
         """
         Executes a cell or list of cells
         """
@@ -127,7 +123,7 @@ class TestbookNotebookClient(NotebookClient):
                 raise TestbookError('testbook does not support step argument')
 
             cell = range(start, stop + 1)
-        elif isinstance(cell, str) or isinstance(cell, int):
+        elif isinstance(cell, (str, int)):
             cell = [cell]
 
         cell_indexes = cell
@@ -142,13 +138,13 @@ class TestbookNotebookClient(NotebookClient):
             except CellExecutionError as ce:
                 raise TestbookRuntimeError(
                     ce.evalue, ce, self._get_error_class(ce.ename)
-                )
+                ) from ce
 
             executed_cells.append(cell)
 
         return executed_cells[0] if len(executed_cells) == 1 else executed_cells
 
-    def execute(self) -> None:
+    def execute(self) -> None:  # type: ignore[override]
         """
         Executes all cells
         """
@@ -163,7 +159,7 @@ class TestbookNotebookClient(NotebookClient):
         cell_index = self._cell_index(cell)
         return self._output_text(self.nb['cells'][cell_index])
 
-    def cell_execute_result(self, cell: Union[int, str]) -> List[Dict[str, Any]]:
+    def cell_execute_result(self, cell: int | str) -> list[dict[str, Any]]:
         """Return the execute results of cell at a given index or with a given tag.
 
         Each result is expressed with a dictionary for which the key is the mimetype
@@ -193,11 +189,11 @@ class TestbookNotebookClient(NotebookClient):
     def inject(
         self,
         code: str,
-        args: List = None,
-        kwargs: Dict = None,
+        args: list | None = None,
+        kwargs: dict | None = None,
         run: bool = True,
-        before: Optional[Union[str, int]] = None,
-        after: Optional[Union[str, int]] = None,
+        before: str | int | None = None,
+        after: str | int | None = None,
         pop: bool = False,
     ) -> TestbookNode:
         """Injects and executes given code block
@@ -253,8 +249,8 @@ class TestbookNotebookClient(NotebookClient):
         )
 
         if self._contains_error(cell):
-            eclass = self._get_error_class(cell.get('outputs')[0]['ename'])
-            evalue = cell.get('outputs')[0]['evalue']
+            eclass = self._get_error_class(cell['outputs'][0]['ename'])
+            evalue = cell['outputs'][0]['evalue']
             raise TestbookRuntimeError(evalue, evalue, eclass)
 
         if run and pop:
@@ -317,10 +313,10 @@ class TestbookNotebookClient(NotebookClient):
 
             return outputs[0].data['application/json']['value']
 
-        except TestbookRuntimeError:
+        except TestbookRuntimeError as err:
             e = TestbookSerializeError('could not JSON serialize output')
             e.save_varname = save_varname
-            raise e
+            raise e from err
 
     @contextmanager
     def patch(self, target, **kwargs):

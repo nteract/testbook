@@ -10,11 +10,11 @@ class Foo:
         self.val = val
 
     def __repr__(self):
-        return "<Foo val='{val}'>".format(val=self.val)
+        return f"<Foo val='{self.val}'>"
 
 
 @pytest.mark.parametrize(
-    'test_input,expected',
+    ('test_input', 'expected'),
     [
         ('foo', '"foo"'),
         ('{"foo": "bar"}', '"{\\"foo\\": \\"bar\\"}"'),
@@ -45,7 +45,7 @@ def test_translate_type_python(test_input, expected):
 
 
 @pytest.mark.parametrize(
-    'test_input,expected', [(3.14, '3.14'), (False, 'false'), (True, 'true')]
+    ('test_input', 'expected'), [(3.14, '3.14'), (False, 'false'), (True, 'true')]
 )
 def test_translate_float(test_input, expected):
     assert translators.Translator.translate(test_input) == expected

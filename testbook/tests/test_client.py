@@ -1,12 +1,13 @@
-import pytest
 from textwrap import dedent
 
-from ..testbook import testbook
+import pytest
+
 from ..client import TestbookNotebookClient
 from ..exceptions import (
     TestbookCellTagNotFoundError,
     TestbookExecuteResultNotFoundError,
 )
+from ..testbook import testbook
 
 
 @pytest.fixture(scope='module')
@@ -15,13 +16,13 @@ def notebook():
         yield tb
 
 
-@pytest.mark.parametrize('cell_index_args, expected_result', [(2, 2), ('hello', 1)])
+@pytest.mark.parametrize(('cell_index_args', 'expected_result'), [(2, 2), ('hello', 1)])
 def test_cell_index(cell_index_args, expected_result, notebook):
     assert notebook._cell_index(cell_index_args) == expected_result
 
 
 @pytest.mark.parametrize(
-    'cell_index_args, expected_error',
+    ('cell_index_args', 'expected_error'),
     [([1, 2, 3], TypeError), ('non-existent-tag', TestbookCellTagNotFoundError)],
 )
 def test_cell_index_raises_error(cell_index_args, expected_error, notebook):
@@ -30,7 +31,7 @@ def test_cell_index_raises_error(cell_index_args, expected_error, notebook):
 
 
 @pytest.mark.parametrize(
-    'var_name, expected_result',
+    ('var_name', 'expected_result'),
     [
         ('sample_dict', {'foo': 'bar'}),
         ('sample_list', ['foo', 'bar']),
@@ -52,7 +53,7 @@ def test_value_raises_error(code, notebook):
 
 
 @pytest.mark.parametrize(
-    'cell, expected_result',
+    ('cell', 'expected_result'),
     [
         (
             {
@@ -63,7 +64,7 @@ def test_value_raises_error(code, notebook):
                     {
                         'name': 'stdout',
                         'output_type': 'stream',
-                        'text': 'hello world\n' 'foo\n' 'bar\n',
+                        'text': 'hello world\nfoo\nbar\n',
                     }
                 ],
             },
@@ -87,7 +88,7 @@ def test_output_text(cell, expected_result):
     'cell', [{}, {'cell_type': 'markdown', 'metadata': {}, 'source': ['# Hello']}]
 )
 def test_output_text_raises_error(cell):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='must be a code cell'):
         assert TestbookNotebookClient._output_text(cell)
 
 
@@ -107,13 +108,11 @@ def test_cell_execute_result_tag(notebook_factory):
 
 def test_cell_execute_result_indexerror(notebook_factory):
     nb = notebook_factory([])
-    with testbook(nb) as tb:
-        with pytest.raises(IndexError):
-            tb.cell_execute_result(1)
+    with testbook(nb) as tb, pytest.raises(IndexError):
+        tb.cell_execute_result(1)
 
 
 def test_cell_execute_result_tagnotfound(notebook_factory):
     nb = notebook_factory([])
-    with testbook(nb) as tb:
-        with pytest.raises(TestbookCellTagNotFoundError):
-            tb.cell_execute_result('test')
+    with testbook(nb) as tb, pytest.raises(TestbookCellTagNotFoundError):
+        tb.cell_execute_result('test')

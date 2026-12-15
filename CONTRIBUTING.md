@@ -25,80 +25,62 @@ git clone https://github.com/<your_account>/testbook
 cd testbook
 ```
 
-### Install an Editable Version
+### Set Up the Environment
 
-Use you favorite editor environment, here's an example for venv:
-
-```bash
-python3 -m venv dev
-source dev/bin/activate
-```
-
-Install testbook using:
+testbook uses [uv](https://docs.astral.sh/uv/) to manage its development environment. [Install uv](https://docs.astral.sh/uv/getting-started/installation/), then run from the repository root:
 
 ```bash
-pip install -e '.[dev]'
+uv sync
+uv run pre-commit install
 ```
 
-_Note: When you are finished you can use `source deactivate` to go back to your base environment._
+`uv sync` creates `.venv/`, installs testbook in editable mode along with the `dev` dependency group (test and lint tools, including an IPython kernel), and pins everything to `uv.lock`. `pre-commit install` runs ruff, mypy and some file checks on each commit.
 
 ### Running Tests Locally
 
-If you are contributing with documentation please jump to [building documentation.](#Building-Documentation)
-
-We need to install the development package before we can run the tests. If anything is confusing below, always resort to the relevant documentation.
-
-For the most basic test runs against python 3.11 use this tox subset (callable after `pip install tox`):
+If you are contributing documentation, jump to [Building Documentation](#building-documentation).
 
 ```bash
-tox -e py311
+uv run pytest
 ```
 
-This will just execute the unittests against python 3.11 in a new virtual env. The first run will take longer to setup the virtualenv, but will be fast after that point.
-
-For a full test suite of all envs and linting checks simply run tox without any arguments
+To run against a specific Python version (uv downloads it if needed):
 
 ```bash
-tox
+uv run --python 3.13 pytest
 ```
 
-This will require python3.7, and python 3.8 to be installed.
+CI tests Python 3.10 through 3.15.
 
-Alternavitely pytest can be used if you have an environment already setup which works or has custom packages not present in the tox build.
+### Linting, Formatting and Type Checking
 
 ```bash
-pytest
+uv run pre-commit run --all-files
 ```
 
-Now there should be a working and editable installation of testbook to start making your own contributions.
+Or run the tools one at a time: `uv run ruff check --fix`, `uv run ruff format` and `uv run mypy`.
 
 ### Building Documentation
 
-The documentation is built using the [Sphinx](http://www.sphinx-doc.org/en/master/) engine. To contribute, edit the [RestructuredText (`.rst`)](https://en.wikipedia.org/wiki/ReStructuredText) files in the docs directory to make changes and additions.
-
-Once you are done editing, to generate the documentation, use tox and the following command from the root directory of the repository:
+The documentation is built with [Sphinx](https://www.sphinx-doc.org/) and [MyST](https://myst-parser.readthedocs.io/), so pages in `docs/` are written in Markdown. To build the HTML:
 
 ```bash
-tox -e docs
+uv run --group docs sphinx-build -b html docs docs/_build/html
 ```
 
-This will generate `.html` files in the `/.tox/docs_out/` directory. Once you are satisfied, feel free to jump to the next section.
+Then open `docs/_build/html/index.html`.
+
+### Updating Dependencies
+
+Change dependencies with `uv add` / `uv remove` (add `--group <name>` for development tools), or edit `pyproject.toml` and run `uv lock`. Commit `uv.lock` together with `pyproject.toml`. To upgrade every locked version, run `uv lock --upgrade`.
 
 ## So You're Ready to Pull Request
 
 The general workflow for this will be:
 
-1. Run local tests
-2. Pushed changes to your forked repository
-3. Open pull request to main repository
-
-### Run Tests Locally
-
-```bash
-tox
-```
-
-Note that the manifest test reads the `MANIFEST.in` file and explicitly specify the files to include in the source distribution. You can read more about how this works [here](https://docs.python.org/3/distutils/sourcedist.html).
+1. Run the tests and pre-commit checks locally
+2. Push changes to your forked repository
+3. Open a pull request to the main repository
 
 ### Push Changes to Forked Repo
 

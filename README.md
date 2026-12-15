@@ -22,7 +22,7 @@ Consider the following code cell in a Jupyter Notebook `example_notebook.ipynb`:
 
 ```python
 def func(a, b):
-   return a + b
+    return a + b
 ```
 
 You would write a unit test using `testbook` in a Python file `example_test.py` as follows:
@@ -34,9 +34,9 @@ from testbook import testbook
 
 @testbook('/path/to/example_notebook.ipynb', execute=True)
 def test_func(tb):
-   func = tb.get("func")
+    func = tb.get('func')
 
-   assert func(1, 2) == 3
+    assert func(1, 2) == 3
 ```
 
 Then [pytest](https://github.com/pytest-dev/pytest) can be used to run the test:
@@ -53,11 +53,7 @@ pip install testbook
 
 NOTE: This does not install any kernels for running your notebooks. You'll need to install in the same way you do for running the notebooks normally. Usually this is done with `pip install ipykernel`
 
-Alternatively if you want all the same dev dependencies and the ipython kernel you can install these dependencies with:
-
-```{code-block} bash
-pip install testbook[dev]
-```
+To work on testbook itself (dev dependencies plus an IPython kernel), see [CONTRIBUTING.md](./CONTRIBUTING.md): `uv sync` in a clone sets everything up.
 
 ## Documentation
 

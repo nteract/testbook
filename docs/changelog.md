@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Python 3.10 is now the minimum supported version; Python 3.13, 3.14 and 3.15 are supported
+- Packaging moved to `hatchling`; development uses `uv` with PEP 735 dependency groups
+- The `dev` and `docs` extras were removed (`pip install testbook[dev]` no longer works); use `uv sync` in a clone instead
+- testbook now ships a `py.typed` marker
+- Exceptions re-raised by testbook now chain their original cause (`raise ... from ...`)
+
 ## 0.4.2
 
 - Documentation and CoC updates to improve developer access (Thank you PyLadies Vancouver!)
@@ -11,7 +19,7 @@
 
 ## 0.4.0
 
-- Testbook now returns actual object for JSON serializable objects instead of reference objects. Please note that this may break tests written with prior versions. 
+- Testbook now returns actual object for JSON serializable objects instead of reference objects. Please note that this may break tests written with prior versions.
 
 ## 0.3.0
 
