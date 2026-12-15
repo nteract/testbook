@@ -1,11 +1,11 @@
 from .exceptions import (
-    TestbookExecuteResultNotFoundError,
     TestbookAttributeError,
-    TestbookSerializeError,
+    TestbookExecuteResultNotFoundError,
     TestbookRuntimeError,
+    TestbookSerializeError,
 )
-from .utils import random_varname
 from .translators import PythonTranslator
+from .utils import random_varname
 
 
 class TestbookObjectReference:
@@ -27,9 +27,7 @@ class TestbookObjectReference:
         raise TestbookAttributeError(f"'{self._type}' object has no attribute {name}")
 
     def __eq__(self, rhs):
-        return self.tb.value(
-            '{lhs} == {rhs}'.format(lhs=self.name, rhs=PythonTranslator.translate(rhs))
-        )
+        return self.tb.value(f'{self.name} == {PythonTranslator.translate(rhs)}')
 
     def __len__(self):
         return self.tb.value(f'len({self.name})')
@@ -46,7 +44,7 @@ class TestbookObjectReference:
             return self.tb.value(f'next({self.name})')
         except TestbookRuntimeError as e:
             if e.eclass is StopIteration:
-                raise StopIteration
+                raise StopIteration from None
             else:
                 raise
 
@@ -57,27 +55,23 @@ class TestbookObjectReference:
             )
         except TestbookRuntimeError as e:
             if e.eclass is TypeError:
-                raise TypeError(e.evalue)
+                raise TypeError(e.evalue) from e
             elif e.eclass is IndexError:
-                raise IndexError(e.evalue)
+                raise IndexError(e.evalue) from e
             else:
                 raise
 
     def __setitem__(self, key, value):
         try:
             return self.tb.inject(
-                '{name}[{key}] = {value}'.format(
-                    name=self.name,
-                    key=PythonTranslator.translate(key),
-                    value=PythonTranslator.translate(value),
-                ),
+                f'{self.name}[{PythonTranslator.translate(key)}] = {PythonTranslator.translate(value)}',
                 pop=True,
             )
         except TestbookRuntimeError as e:
             if e.eclass is TypeError:
-                raise TypeError(e.evalue)
+                raise TypeError(e.evalue) from e
             elif e.eclass is IndexError:
-                raise IndexError(e.evalue)
+                raise IndexError(e.evalue) from e
             else:
                 raise
 

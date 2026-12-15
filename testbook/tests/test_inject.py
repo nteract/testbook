@@ -14,7 +14,7 @@ def inject_helper(*args, **kwargs):
 
 
 @pytest.mark.parametrize(
-    'args, kwargs',
+    ('args', 'kwargs'),
     [
         (None, None),
         ([1, 2], None),
@@ -32,7 +32,7 @@ def test_inject(args, kwargs, notebook):
 
 
 @pytest.mark.parametrize(
-    'code_block, expected_text',
+    ('code_block', 'expected_text'),
     [
         (
             """
@@ -71,7 +71,7 @@ def test_inject_before_after(notebook):
     notebook.inject('say_bye()', before='hello')
     assert notebook.cells[notebook._cell_index('hello') - 1].source == 'say_bye()'
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='either before or after'):
         notebook.inject('say_hello()', before='hello', after='bye')
 
 

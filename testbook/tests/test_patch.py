@@ -1,7 +1,7 @@
-from ..testbook import testbook
-from ..exceptions import TestbookRuntimeError
-
 import pytest
+
+from ..exceptions import TestbookRuntimeError
+from ..testbook import testbook
 
 
 @pytest.fixture(scope='module')
@@ -12,7 +12,7 @@ def tb():
 
 class TestPatch:
     @pytest.mark.parametrize(
-        'target, func', [('os.listdir', 'listdir'), ('os.popen', 'get_branch')]
+        ('target', 'func'), [('os.listdir', 'listdir'), ('os.popen', 'get_branch')]
     )
     def test_patch_basic(self, target, func, tb):
         with tb.patch(target) as mock_obj:
@@ -20,7 +20,7 @@ class TestPatch:
             mock_obj.assert_called_once()
 
     @pytest.mark.parametrize(
-        'target, func', [('os.listdir', 'listdir'), ('os.popen', 'get_branch')]
+        ('target', 'func'), [('os.listdir', 'listdir'), ('os.popen', 'get_branch')]
     )
     def test_patch_raises_error(self, target, func, tb):
         with pytest.raises(TestbookRuntimeError), tb.patch(target) as mock_obj:
@@ -34,7 +34,7 @@ class TestPatch:
 
 class TestPatchDict:
     @pytest.mark.parametrize(
-        'in_dict, values',
+        ('in_dict', 'values'),
         [('os.environ', {'PATH': '/usr/bin'})],
     )
     def test_patch_dict(self, in_dict, values, tb):

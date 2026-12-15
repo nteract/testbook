@@ -1,7 +1,7 @@
 import pytest
 
-from ..testbook import testbook
 from ..exceptions import TestbookAttributeError, TestbookSerializeError
+from ..testbook import testbook
 
 
 @pytest.fixture(scope='module')

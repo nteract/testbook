@@ -1,7 +1,7 @@
 import pytest
 
+from ..exceptions import TestbookError, TestbookRuntimeError
 from ..testbook import testbook
-from ..exceptions import TestbookRuntimeError, TestbookError
 
 
 @pytest.fixture(scope='module')
@@ -37,12 +37,9 @@ def test_execute_cell_tags(notebook):
 
 
 def test_execute_cell_raises_error(notebook):
-    with pytest.raises(TestbookRuntimeError):
-        try:
-            notebook.inject('1/0', pop=True)
-        except TestbookRuntimeError as e:
-            assert e.eclass is ZeroDivisionError
-            raise
+    with pytest.raises(TestbookRuntimeError) as excinfo:
+        notebook.inject('1/0', pop=True)
+    assert excinfo.value.eclass is ZeroDivisionError
 
 
 def test_testbook_with_execute(notebook):
@@ -65,7 +62,7 @@ def test_testbook_range():
 
 
 @pytest.mark.parametrize(
-    'slice_params, expected_result', [(('hello', 'str'), 6), ((2, 5), 4)]
+    ('slice_params', 'expected_result'), [(('hello', 'str'), 6), ((2, 5), 4)]
 )
 def test_testbook_slice(slice_params, expected_result):
     with testbook('testbook/tests/resources/inject.ipynb') as tb:
@@ -79,9 +76,11 @@ def test_testbook_slice(slice_params, expected_result):
 
 
 def test_testbook_slice_raises_error():
-    with pytest.raises(TestbookError):
-        with testbook('testbook/tests/resources/inject.ipynb', execute=slice(3, 1, -1)):
-            pass
+    with (
+        pytest.raises(TestbookError),
+        testbook('testbook/tests/resources/inject.ipynb', execute=slice(3, 1, -1)),
+    ):
+        pass
 
 
 @testbook('testbook/tests/resources/exception.ipynb', execute=True)

@@ -1,16 +1,14 @@
-from typing import List, Optional
-
 import pytest
 from jupyter_client import kernelspec
 from nbformat.notebooknode import NotebookNode
-from nbformat.v4 import new_notebook, new_code_cell, new_output
+from nbformat.v4 import new_code_cell, new_notebook, new_output
 
 
 @pytest.fixture
 def notebook_factory():
     """Pytest fixture to generate a valid notebook."""
 
-    def notebook_generator(cells: Optional[List[NotebookNode]] = None) -> NotebookNode:
+    def notebook_generator(cells: list[NotebookNode] | None = None) -> NotebookNode:
         """Generate an executable notebook.
 
         The notebook cells are the one passed as arguments or the hard-coded cells

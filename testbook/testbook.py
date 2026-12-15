@@ -3,7 +3,6 @@ from unittest.mock import DEFAULT
 
 import nbformat
 
-
 from .client import TestbookNotebookClient
 
 
