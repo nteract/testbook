@@ -29,11 +29,12 @@ class TestbookAttributeError(AttributeError):
 class TestbookRuntimeError(RuntimeError):
     __test__ = False
 
-    def __init__(self, evalue, traceback, eclass=None):
+    def __init__(self, evalue, traceback, eclass=None, ename=None):
         super().__init__(evalue)
         self.evalue = evalue
         self.traceback = traceback
         self.eclass = eclass
+        self.ename = ename
 
     def __str__(self):  # pragma: no cover
         return str(self.traceback)

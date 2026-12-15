@@ -1,3 +1,4 @@
+import builtins
 from contextlib import contextmanager
 from inspect import getsource
 from textwrap import dedent
@@ -17,7 +18,7 @@ from .exceptions import (
 from .reference import TestbookObjectReference
 from .testbooknode import TestbookNode
 from .translators import PythonTranslator
-from .utils import random_varname, all_subclasses
+from .utils import random_varname
 
 
 class TestbookNotebookClient(NotebookClient):
@@ -141,7 +142,7 @@ class TestbookNotebookClient(NotebookClient):
                 cell = super().execute_cell(self.nb['cells'][idx], idx, **kwargs)
             except CellExecutionError as ce:
                 raise TestbookRuntimeError(
-                    ce.evalue, ce, self._get_error_class(ce.ename)
+                    ce.evalue, ce, self._get_error_class(ce.ename), ce.ename
                 )
 
             executed_cells.append(cell)
@@ -253,9 +254,11 @@ class TestbookNotebookClient(NotebookClient):
         )
 
         if self._contains_error(cell):
-            eclass = self._get_error_class(cell.get('outputs')[0]['ename'])
+            ename = cell.get('outputs')[0]['ename']
             evalue = cell.get('outputs')[0]['evalue']
-            raise TestbookRuntimeError(evalue, evalue, eclass)
+            raise TestbookRuntimeError(
+                evalue, evalue, self._get_error_class(ename), ename
+            )
 
         if run and pop:
             self.cells.pop(inject_idx)
@@ -312,7 +315,10 @@ class TestbookNotebookClient(NotebookClient):
             if outputs[0].output_type == 'error':
                 # will receive error when `allow_errors` is set to True
                 raise TestbookRuntimeError(
-                    outputs[0].evalue, outputs[0].traceback, outputs[0].ename
+                    outputs[0].evalue,
+                    outputs[0].traceback,
+                    self._get_error_class(outputs[0].ename),
+                    outputs[0].ename,
                 )
 
             return outputs[0].data['application/json']['value']
@@ -368,12 +374,12 @@ class TestbookNotebookClient(NotebookClient):
 
     @staticmethod
     def _get_error_class(ename):
-        eclass = None
-        for klass in all_subclasses(Exception):
-            if klass.__name__ == ename:
-                eclass = klass
-                break
-        return eclass
+        # Only built-in exceptions are mapped: a class defined in the notebook
+        # can share its name with an unrelated class loaded in the test process.
+        eclass = getattr(builtins, ename, None)
+        if isinstance(eclass, type) and issubclass(eclass, Exception):
+            return eclass
+        return None
 
     @staticmethod
     def _contains_error(result):
