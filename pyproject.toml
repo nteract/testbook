@@ -1,14 +1,15 @@
 [build-system]
-requires = [ "setuptools" ]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
 
 [project]
 name = "testbook"
 version = "0.4.2"
 description = "A unit testing framework for Jupyter Notebooks"
 readme = "README.md"
-keywords = [ "jupyter", "notebook", "nteract", "unit-testing" ]
-license = { file = "LICENSE" }
+keywords = ["jupyter", "notebook", "nteract", "unit-testing"]
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 maintainers = [
   { name = "Nteract Contributors", email = "nteract@googlegroups.com" },
   { name = "Rohit Sanjay", email = "sanjay.rohit2@gmail.com" },
@@ -19,155 +20,127 @@ authors = [
   { name = "Rohit Sanjay", email = "sanjay.rohit2@gmail.com" },
   { name = "Matthew Seal", email = "mseal007@gmail.com" },
 ]
-requires-python = ">=3.8"
-
+requires-python = ">=3.10"
 classifiers = [
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: BSD License",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.8",
-  "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Framework :: Jupyter",
+  "Framework :: Pytest",
   "Topic :: Software Development :: Testing",
   "Topic :: Software Development :: Testing :: Mocking",
   "Topic :: Software Development :: Testing :: Unit",
+  "Typing :: Typed",
 ]
 dependencies = [
   "nbclient>=0.4",
   "nbformat>=5.0.4",
 ]
-optional-dependencies.dev = [
-  "ruff",
-  "bumpversion",
-  "check-manifest",
-  "coverage",
+
+[project.urls]
+Documentation = "https://testbook.readthedocs.io"
+Changelog = "https://testbook.readthedocs.io/en/latest/changelog.html"
+Funding = "https://nteract.io"
+Issues = "https://github.com/nteract/testbook/issues"
+Repository = "https://github.com/nteract/testbook"
+
+# PEP 735 dependency groups: development-only, never published as extras.
+# `uv sync` installs the `dev` group by default.
+[dependency-groups]
+test = [
   "ipykernel",
   "ipython",
   "ipywidgets",
   "pandas",
-  "pip>=18.1",
-  "pytest>=4.1",
-  "pytest-cov>=2.6.1",
-  "setuptools>=38.6",
-  "tox",
-  "build",
-  "twine>=1.11",
+  "pytest>=8",
+  "pytest-cov>=5",
   "xmltodict",
 ]
-optional-dependencies.docs = [
-  "myst-parser==3.0.1",
-  "sphinx==7.4.7",
-  "sphinx-book-theme==1.1.3",
+lint = [
+  "pre-commit>=4",
+  "ruff>=0.8",
+  "mypy>=1.13",
+]
+docs = [
+  "myst-parser>=4",
+  "sphinx>=8",
+  "sphinx-book-theme>=1.1.3",
+]
+dev = [
+  { include-group = "test" },
+  { include-group = "lint" },
 ]
 
-urls.Documentation = "https://testbook.readthedocs.io"
-urls.Funding = "https://nteract.io"
-urls.Issues = "https://github.com/nteract/testbook/issues"
-urls.Repository = "https://github.com/nteract/testbook/"
+[tool.hatch.build.targets.sdist]
+include = [
+  "/testbook",
+  "/docs",
+  "/README.md",
+  "/LICENSE",
+]
+exclude = ["/docs/_build"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["testbook"]
 
 [tool.pytest.ini_options]
-filterwarnings = "always"
-testpaths = [
-  "testbook/tests/",
-]
+minversion = "8.0"
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+filterwarnings = ["always"]
+testpaths = ["testbook/tests"]
+xfail_strict = true
 
 [tool.coverage.run]
-branch = false
-omit = [
-  "testbook/tests/*",
-]
+source = ["testbook"]
+omit = ["testbook/tests/*"]
 
 [tool.coverage.report]
-exclude_lines = [
-  "if self\\.debug:",
-  "pragma: no cover",
-  "raise AssertionError",
+exclude_also = [
+  "if TYPE_CHECKING:",
   "raise NotImplementedError",
-  "if __name__ == '__main__':",
+  "if __name__ == .__main__.:",
 ]
-ignore_errors = true
-omit = [
-  "testbook/tests/*",
-]
+show_missing = true
 
 [tool.ruff]
-# Exclude a variety of commonly ignored directories.
-exclude = [
-    ".bzr",
-    ".direnv",
-    ".eggs",
-    ".git",
-    ".git-rewrite",
-    ".hg",
-    ".ipynb_checkpoints",
-    ".mypy_cache",
-    ".nox",
-    ".pants.d",
-    ".pyenv",
-    ".pytest_cache",
-    ".pytype",
-    ".ruff_cache",
-    ".svn",
-    ".tox",
-    ".venv",
-    ".vscode",
-    "__pypackages__",
-    "_build",
-    "buck-out",
-    "build",
-    "dist",
-    "node_modules",
-    "site-packages",
-    "venv",
-    "testbook/__init__.py",
-]
-
-# Same as Black.
 line-length = 88
-indent-width = 4
-
-# Assume Python 3.8
-target-version = "py38"
+target-version = "py310"
+extend-exclude = ["docs/conf.py", "*.ipynb"]
 
 [tool.ruff.lint]
-# Enable Pyflakes (`F`) and a subset of the pycodestyle (`E`)  codes by default.
-# Unlike Flake8, Ruff doesn't enable pycodestyle warnings (`W`) or
-# McCabe complexity (`C901`) by default.
-select = ["E4", "E7", "E9", "F"]
-ignore = []
+select = [
+  "E", "W",  # pycodestyle
+  "F",       # pyflakes
+  "I",       # isort
+  "UP",      # pyupgrade
+  "B",       # flake8-bugbear
+  "C4",      # flake8-comprehensions
+  "SIM",     # flake8-simplify
+  "PT",      # flake8-pytest-style
+  "RUF",     # ruff-specific
+]
+ignore = [
+  "E501",    # line length is handled by the formatter
+]
 
-# Allow fix for all enabled rules (when `--fix`) is provided.
-fixable = ["ALL"]
-unfixable = []
-
-# Allow unused variables when underscore-prefixed.
-dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+[tool.ruff.lint.per-file-ignores]
+"testbook/__init__.py" = ["F401"]
+"testbook/tests/**" = ["B018"]  # bare expressions are used to trigger kernel calls
 
 [tool.ruff.format]
 quote-style = "single"
+docstring-code-format = true
 
-# Like Black, indent with spaces, rather than tabs.
-indent-style = "space"
-
-# Like Black, respect magic trailing commas.
-skip-magic-trailing-comma = false
-
-# Like Black, automatically detect the appropriate line ending.
-line-ending = "auto"
-
-# Enable auto-formatting of code examples in docstrings. Markdown,
-# reStructuredText code/literal blocks and doctests are all supported.
-#
-# This is currently disabled by default, but it is planned for this
-# to be opt-out in the future.
-docstring-code-format = false
-
-# Set the line length limit used when formatting code snippets in
-# docstrings.
-#
-# This only has an effect when the `docstring-code-format` setting is
-# enabled.
-docstring-code-line-length = "dynamic"
+[tool.mypy]
+python_version = "3.10"
+files = ["testbook"]
+exclude = ["testbook/tests/"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+ignore_missing_imports = true
