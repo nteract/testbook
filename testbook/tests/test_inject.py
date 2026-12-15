@@ -1,5 +1,7 @@
 import pytest
+from nbformat.v4 import new_code_cell
 
+from ..exceptions import TestbookRuntimeError
 from ..testbook import testbook
 
 
@@ -78,3 +80,33 @@ def test_inject_before_after(notebook):
 def test_inject_pop(notebook):
     assert notebook.inject('1+1', pop=True).execute_result == [{'text/plain': '2'}]
     assert notebook.cells[-1].source != '1+1'
+
+
+def test_inject_pop_when_code_raises(notebook):
+    cell_count = len(notebook.cells)
+
+    with pytest.raises(TestbookRuntimeError):
+        notebook.inject('raise ValueError("boom")', pop=True)
+
+    assert len(notebook.cells) == cell_count
+    assert notebook.cells[-1].source != 'raise ValueError("boom")'
+
+
+def test_inject_without_pop_keeps_cell_when_code_raises(notebook):
+    cell_count = len(notebook.cells)
+
+    with pytest.raises(TestbookRuntimeError):
+        notebook.inject('raise ValueError("kept")')
+
+    assert len(notebook.cells) == cell_count + 1
+    assert notebook.cells[-1].source == 'raise ValueError("kept")'
+    notebook.cells.pop()
+
+
+def test_get_non_json_object_leaves_caller_notebook_unchanged(notebook_factory):
+    nb = notebook_factory([new_code_cell('def answer():\n    return 42')])
+
+    with testbook(nb, execute=True) as tb:
+        tb.get('answer')
+
+    assert [cell.source for cell in nb.cells] == ['def answer():\n    return 42']
