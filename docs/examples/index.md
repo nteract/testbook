@@ -13,10 +13,11 @@ Here are some common testing patterns where testbook can help.
 ```python
 from testbook import testbook
 
+
 @testbook('/path/to/notebook.ipynb', execute=True)
 def test_get_details(tb):
     with tb.patch('requests.get') as mock_get:
-        get_details = tb.get('get_details') # get reference to function
+        get_details = tb.get('get_details')  # get reference to function
         get_details('https://my-api.com')
 
         mock_get.assert_called_with('https://my-api.com')
@@ -33,6 +34,7 @@ def test_get_details(tb):
 ```python
 from testbook import testbook
 
+
 @testbook('/path/to/notebook.ipynb')
 def test_dataframe_manipulation(tb):
     tb.execute_cell('imports')
@@ -48,7 +50,7 @@ def test_dataframe_manipulation(tb):
     tb.execute_cell('manipulation')
 
     # Inject assertion into notebook
-    tb.inject("assert len(df) == 1")
+    tb.inject('assert len(df) == 1')
 ```
 
 ## Asserting STDOUT of a cell
@@ -61,6 +63,7 @@ def test_dataframe_manipulation(tb):
 
 ```python
 from testbook import testbook
+
 
 @testbook('stdout.ipynb', execute=True)
 def test_stdout(tb):
