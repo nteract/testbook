@@ -242,19 +242,22 @@ class TestbookNotebookClient(NotebookClient):
         code_cell = new_code_cell(lines)
         self.cells.insert(inject_idx, code_cell)
 
-        cell = (
-            TestbookNode(self.execute_cell(inject_idx))
-            if run
-            else TestbookNode(code_cell)
-        )
+        try:
+            cell = (
+                TestbookNode(self.execute_cell(inject_idx))
+                if run
+                else TestbookNode(code_cell)
+            )
 
-        if self._contains_error(cell):
-            eclass = self._get_error_class(cell['outputs'][0]['ename'])
-            evalue = cell['outputs'][0]['evalue']
-            raise TestbookRuntimeError(evalue, evalue, eclass)
-
-        if run and pop:
-            self.cells.pop(inject_idx)
+            if self._contains_error(cell):
+                eclass = self._get_error_class(cell['outputs'][0]['ename'])
+                evalue = cell['outputs'][0]['evalue']
+                raise TestbookRuntimeError(evalue, evalue, eclass)
+        finally:
+            # Remove the injected cell even when it raised, otherwise it is
+            # left behind in the notebook (and in a caller's NotebookNode).
+            if run and pop:
+                self.cells.pop(inject_idx)
 
         return cell
 
