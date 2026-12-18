@@ -16,6 +16,21 @@ def notebook():
         yield tb
 
 
+def test_preserves_kernel_error_timeout(notebook_factory):
+    args = ['--Kernel.stop_on_error_timeout=5']
+    client = TestbookNotebookClient(notebook_factory(), extra_arguments=args)
+
+    assert client.extra_arguments == ['--Kernel.stop_on_error_timeout=5']
+
+
+def test_adds_default_timeout_without_modifying_arguments(notebook_factory):
+    args = ['--quiet']
+    client = TestbookNotebookClient(notebook_factory(), extra_arguments=args)
+
+    assert client.extra_arguments == ['--quiet', '--Kernel.stop_on_error_timeout=0']
+    assert args == ['--quiet']
+
+
 @pytest.mark.parametrize(('cell_index_args', 'expected_result'), [(2, 2), ('hello', 1)])
 def test_cell_index(cell_index_args, expected_result, notebook):
     assert notebook._cell_index(cell_index_args) == expected_result
