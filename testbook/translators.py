@@ -116,5 +116,5 @@ class PythonTranslator(Translator):
 
     @classmethod
     def translate_tuple(cls, val):
-        escaped = ', '.join([cls.translate(v) for v in val]) + ', '
+        escaped = ''.join(f'{cls.translate(v)}, ' for v in val)
         return f'({escaped})'
