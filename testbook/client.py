@@ -335,12 +335,14 @@ class TestbookNotebookClient(NotebookClient):
                 **{PythonTranslator.translate(kwargs)}
             )
             {mock_object} = {patcher}.start()
-        """
+        """,
+            pop=True,
         )
 
-        yield TestbookObjectReference(self, mock_object)
-
-        self.inject(f'{patcher}.stop()')
+        try:
+            yield TestbookObjectReference(self, mock_object)
+        finally:
+            self.inject(f'{patcher}.stop()', pop=True)
 
     @contextmanager
     def patch_dict(self, in_dict, values=(), clear=False, **kwargs):
@@ -358,12 +360,14 @@ class TestbookNotebookClient(NotebookClient):
                 **{PythonTranslator.translate(kwargs)}
             )
             {mock_object} = {patcher}.start()
-        """
+        """,
+            pop=True,
         )
 
-        yield TestbookObjectReference(self, mock_object)
-
-        self.inject(f'{patcher}.stop()')
+        try:
+            yield TestbookObjectReference(self, mock_object)
+        finally:
+            self.inject(f'{patcher}.stop()', pop=True)
 
     @staticmethod
     def _get_error_class(ename):
