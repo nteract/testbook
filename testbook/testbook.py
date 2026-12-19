@@ -51,7 +51,7 @@ class testbook:
     def _prepare(self):
         if self.execute is True:
             self.client.execute()
-        elif self.execute not in [None, False]:
+        elif self.execute is not None and self.execute is not False:
             self.client.execute_cell(self.execute)
 
     def __enter__(self) -> TestbookNotebookClient:
