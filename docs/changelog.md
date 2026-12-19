@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Passing `execute=0` now runs the first notebook cell, just like `execute=[0]`. `execute=False` still skips execution.
 - Python 3.10 is now the minimum supported version; Python 3.13, 3.14 and 3.15 are supported
 - Packaging moved to `hatchling`; development uses `uv` with PEP 735 dependency groups
 - The `dev` and `docs` extras were removed (`pip install testbook[dev]` no longer works); use `uv sync` in a clone instead

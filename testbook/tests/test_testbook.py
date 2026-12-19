@@ -55,6 +55,14 @@ def test_testbook_class_decorator_execute_none_context_manager():
         assert tb.code_cells_executed == 0
 
 
+@pytest.mark.parametrize(('execute', 'expected'), [(0, 1), (False, 0)])
+def test_execute_first_cell_by_index(notebook_factory, execute, expected):
+    with testbook(notebook_factory(), execute=execute) as tb:
+        assert tb.code_cells_executed == expected
+        if execute is not False:
+            assert tb.value('a') == 2
+
+
 def test_testbook_with_file_object():
     with (
         open('testbook/tests/resources/inject.ipynb') as f,
