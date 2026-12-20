@@ -53,7 +53,7 @@ def test_dataframe_manipulation(tb):
     tb.inject('assert len(df) == 1')
 ```
 
-## Asserting STDOUT of a cell
+## Asserting the combined text of a cell
 
 **Notebook:**
 
@@ -71,3 +71,20 @@ def test_stdout(tb):
 
     assert 'The current time is' in tb.cell_output_text(2)
 ```
+
+## Checking stdout and stderr separately
+
+Use `stdout` and `stderr` on the cell returned by `tb.inject()` to check each
+stream independently. They preserve whitespace, including trailing newlines,
+and return an empty string for a missing stream.
+
+```python
+cell = tb.inject('import sys; print("out"); print("err", file=sys.stderr); 42')
+
+assert cell.stdout == 'out\n'
+assert cell.stderr == 'err\n'
+```
+
+`cell.output_text` combines both streams. `tb.cell_output_text(index)` also
+includes the `text/plain` representation of results and displays. Both helpers
+strip leading and trailing whitespace.

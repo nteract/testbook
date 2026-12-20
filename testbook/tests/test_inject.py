@@ -58,6 +58,31 @@ def test_inject_code_block(code_block, expected_text, notebook):
     assert notebook.inject(code_block, pop=True).output_text == expected_text
 
 
+def test_inject_separates_output_streams(notebook):
+    cell = notebook.inject(
+        """
+        import sys
+        print(" out ", flush=True)
+        print("err", file=sys.stderr)
+        print("next")
+        42
+        """,
+        pop=True,
+    )
+
+    assert cell.stdout == ' out \nnext\n'
+    assert cell.stderr == 'err\n'
+    assert cell.execute_result == [{'text/plain': '42'}]
+
+
+def test_inject_without_stderr(notebook):
+    cell = notebook.inject('print("hello")', pop=True)
+
+    assert cell.stdout == 'hello\n'
+    assert cell.stderr == ''
+    assert cell.output_text == 'hello'
+
+
 def test_inject_raises_exception(notebook):
     values = [3, {'key': 'value'}, ['a', 'b', 'c'], (1, 2, 3), {1, 2, 3}]
 
