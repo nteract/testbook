@@ -5,6 +5,7 @@
 - Python 3.10 is now the minimum supported version; Python 3.13, 3.14 and 3.15 are supported
 - Packaging moved to `hatchling`; development uses `uv` with PEP 735 dependency groups
 - The `dev` and `docs` extras were removed (`pip install testbook[dev]` no longer works); use `uv sync` in a clone instead
+- Cells returned by `inject()` now expose `stdout` and `stderr` separately
 - testbook now ships a `py.typed` marker
 - Exceptions re-raised by testbook now chain their original cause (`raise ... from ...`)
 - `inject(..., pop=True)` now removes the injected cell even when its code raises, so `ref()`/`get()` of a non-JSON-serializable object no longer leaves a cell behind in the notebook
