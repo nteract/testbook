@@ -153,6 +153,18 @@ def test_bar(tb):
 Note that since the kernel is being shared in case of module scoped fixtures, you might run into weird state issues. Please keep in mind that changes made to an object in one test will reflect in other tests too. This will likely be fixed in future versions of testbook.
 ```
 
+## Choose how testbook connects to the kernel
+
+On Linux and macOS, testbook talks to the kernel over IPC (local sockets in the temporary directory), so no TCP ports are opened. On Windows, or if the temporary directory's path is too long for a socket, it uses TCP on localhost.
+
+Pass `transport='tcp'` to use TCP everywhere:
+
+```{code-block} python
+@testbook('/path/to/notebook.ipynb', transport='tcp')
+def test_func(tb):
+    ...
+```
+
 ## Support for patching objects
 
 Use the `patch` and `patch_dict` contextmanager to patch out objects during unit test. Learn more about how to use `patch` [here](https://docs.python.org/3/library/unittest.mock.html#unittest.mock.patch).

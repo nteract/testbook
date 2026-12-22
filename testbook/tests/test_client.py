@@ -1,6 +1,11 @@
+import glob
+import os
+import sys
+import tempfile
 from textwrap import dedent
 
 import pytest
+from jupyter_client.manager import AsyncKernelManager
 
 from ..client import TestbookNotebookClient
 from ..exceptions import (
@@ -116,3 +121,77 @@ def test_cell_execute_result_tagnotfound(notebook_factory):
     nb = notebook_factory([])
     with testbook(nb) as tb, pytest.raises(TestbookCellTagNotFoundError):
         tb.cell_execute_result('test')
+
+
+ipc_only = pytest.mark.skipif(
+    sys.platform == 'win32', reason='testbook uses tcp on Windows'
+)
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Windows only')
+def test_transport_defaults_to_tcp_on_windows(notebook_factory):
+    with testbook(notebook_factory([])) as tb:
+        assert tb.km.transport == 'tcp'
+
+
+@ipc_only
+def test_transport_defaults_to_ipc(notebook_factory, capfd):
+    with testbook(notebook_factory([])) as tb:
+        assert tb.km.transport == 'ipc'
+        assert tb.value('1 + 1') == 2
+
+    assert 'Kernel is running over TCP' not in capfd.readouterr().err
+
+
+@ipc_only
+def test_ipc_sockets_are_removed_with_the_kernel(
+    notebook_factory, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
+
+    with testbook(notebook_factory([])) as tb:
+        address = tb.km.ip
+        assert os.path.dirname(address) == tempfile.gettempdir()
+        assert len(glob.glob(f'{address}-*')) == 5
+
+    assert glob.glob(f'{address}-*') == []
+    assert os.listdir(tmp_path) == []
+
+
+def test_kernel_starts_in_another_directory(notebook_factory, tmp_path):
+    resources = {'metadata': {'path': str(tmp_path)}}
+
+    with testbook(notebook_factory([]), resources=resources, startup_timeout=20) as tb:
+        tb.inject('import os')
+        assert os.path.samefile(tb.value('os.getcwd()'), tmp_path)
+
+
+def test_two_kernels_at_the_same_time(notebook_factory):
+    with testbook(notebook_factory([])) as tb1, testbook(notebook_factory([])) as tb2:
+        tb1.inject('x = 1')
+        tb2.inject('x = 2')
+        assert (tb1.value('x'), tb2.value('x')) == (1, 2)
+
+
+def test_transport_can_be_overridden(notebook_factory):
+    with testbook(notebook_factory([]), transport='tcp') as tb:
+        assert tb.km.transport == 'tcp'
+        assert tb.value('1 + 1') == 2
+
+
+@ipc_only
+def test_transport_falls_back_to_tcp_when_socket_path_is_too_long(
+    notebook_factory, monkeypatch
+):
+    monkeypatch.setattr(tempfile, 'tempdir', '/tmp/' + 'x' * 100)
+
+    assert TestbookNotebookClient(notebook_factory([])).transport == 'tcp'
+
+
+def test_given_kernel_manager_is_not_changed(notebook_factory):
+    km = AsyncKernelManager(kernel_name='python3')
+    client = TestbookNotebookClient(notebook_factory([]), km=km)
+
+    with client.setup_kernel(cleanup_kc=True):
+        assert client.km is km
+        assert km.transport == 'tcp'
