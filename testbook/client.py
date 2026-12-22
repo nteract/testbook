@@ -1,11 +1,17 @@
+import os
+import sys
+import tempfile
 from contextlib import contextmanager
 from inspect import getsource
 from textwrap import dedent
 from typing import Any
+from uuid import uuid4
 
+import zmq
 from nbclient import NotebookClient
 from nbclient.exceptions import CellExecutionError
 from nbformat.v4 import new_code_cell
+from traitlets import Enum, default
 
 from .exceptions import (
     TestbookCellTagNotFoundError,
@@ -23,6 +29,28 @@ from .utils import all_subclasses, random_varname
 class TestbookNotebookClient(NotebookClient):
     __test__ = False
 
+    transport = Enum(
+        ['ipc', 'tcp'],
+        help="""
+        How to talk to the kernel: `ipc` (local sockets) or `tcp` (localhost ports).
+
+        Defaults to `ipc`, or to `tcp` on Windows and when the temporary directory's
+        path is too long for a socket. Not used when a kernel manager is passed in.
+        """,
+    ).tag(config=True)
+
+    @default('transport')
+    def _transport_default(self) -> str:
+        if sys.platform == 'win32':
+            return 'tcp'
+        # jupyter_client appends '-<n>' to the address, one n for each of 5 channels
+        socket_path = os.fsencode(f'{self._new_ipc_address()}-5')
+        return 'ipc' if len(socket_path) <= zmq.IPC_PATH_MAX_LEN else 'tcp'
+
+    @staticmethod
+    def _new_ipc_address() -> str:
+        return os.path.join(tempfile.gettempdir(), f'testbook-{uuid4().hex}')
+
     def __init__(self, nb, km=None, **kw):
         # Fix the ipykernel 5.5 issue where execute requests after errors are aborted
         ea = kw.get('extra_arguments', [])
@@ -33,6 +61,16 @@ class TestbookNotebookClient(NotebookClient):
             ea.append('--Kernel.stop_on_error_timeout=0')
         kw['extra_arguments'] = ea
         super().__init__(nb, km=km, **kw)
+
+    def create_kernel_manager(self):
+        km = super().create_kernel_manager()
+        km.transport = self.transport
+        if self.transport == 'ipc':
+            # jupyter_client's default is a path relative to the working directory.
+            # The kernel can't be reached there if it runs in another directory, and
+            # test processes running in parallel could pick the same path.
+            km.ip = self._new_ipc_address()
+        return km
 
     def ref(self, name: str) -> TestbookObjectReference | Any:
         """
