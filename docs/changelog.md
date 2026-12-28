@@ -8,6 +8,7 @@
 - testbook now ships a `py.typed` marker
 - Exceptions re-raised by testbook now chain their original cause (`raise ... from ...`)
 - `inject(..., pop=True)` now removes the injected cell even when its code raises, so `ref()`/`get()` of a non-JSON-serializable object no longer leaves a cell behind in the notebook
+- Calling notebook functions or `value()` hundreds of times no longer fails with `AttributeError: data`. `value()` no longer adds its results to IPython's output cache (`Out`)
 
 ## 0.4.2
 

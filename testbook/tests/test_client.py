@@ -46,6 +46,55 @@ def test_value(var_name, expected_result, notebook):
     assert notebook.value(var_name) == expected_result
 
 
+@pytest.fixture
+def small_output_cache(notebook):
+    """Fill up IPython's output cache after 11 results instead of 1000"""
+    notebook.inject(
+        """
+        import warnings
+        # Python shows a warning only once by default
+        warnings.filterwarnings('always', message='Output cache limit')
+
+        Out.clear()
+        default_cache_size = get_ipython().displayhook.cache_size
+        get_ipython().displayhook.cache_size = 11
+        """,
+        pop=True,
+    )
+    yield
+    notebook.inject(
+        'get_ipython().displayhook.cache_size = default_cache_size', pop=True
+    )
+
+
+@pytest.mark.usefixtures('small_output_cache')
+@pytest.mark.parametrize(
+    'code', ['sample_int * 2', 'doubled = sample_int * 2\ndoubled']
+)
+def test_value_after_output_cache_limit(code, notebook):
+    assert [notebook.value(code) for _ in range(15)] == [84] * 15
+
+
+@pytest.mark.usefixtures('small_output_cache')
+def test_function_call_after_output_cache_limit(notebook):
+    notebook.inject('def answer(): return 42', pop=True)
+    answer = notebook.ref('answer')
+    notebook.inject('Out.clear()', pop=True)
+    assert [answer() for _ in range(15)] == [42] * 15
+
+
+def test_value_leaves_no_trace_in_kernel(notebook):
+    notebook.value('sample_int')
+    notebook.inject('Out.clear()\nnames = {*globals(), "names"}', pop=True)
+
+    assert notebook.value('sample_int') == 42
+
+    assert notebook.value('len(Out)') == 0
+    # IPython itself adds the inputs (_i1, _i2, ...)
+    new_names = '[n for n in globals() if n not in names and not n.startswith("_i")]'
+    assert notebook.value(new_names) == []
+
+
 @pytest.mark.parametrize('code', [('sample_int *= 2'), ('print(sample_int)'), ('')])
 def test_value_raises_error(code, notebook):
     with pytest.raises(TestbookExecuteResultNotFoundError):
