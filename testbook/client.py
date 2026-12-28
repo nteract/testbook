@@ -297,12 +297,20 @@ class TestbookNotebookClient(NotebookClient):
         inject_code = f"""
             import json
             from IPython import get_ipython
-            from IPython.display import JSON
 
-            {save_varname} = get_ipython().last_execution_result.result
+            # Take the result out of IPython's output cache (`Out` and `_1`, `_2`, ...).
+            # When the cache is full, IPython prints a warning and drops old results.
+            {save_varname} = get_ipython().last_execution_result
+            get_ipython().user_ns['_oh'].pop({save_varname}.execution_count, None)
+            get_ipython().user_ns.pop(f'_{{{save_varname}.execution_count}}', None)
+            {save_varname} = {save_varname}.result
 
             json.dumps({save_varname})
-            JSON({{"value" : {save_varname}}})
+            # Published data isn't added to the cache, the result of a cell is
+            get_ipython().display_pub.publish(
+                {{'application/json': {{'value': {save_varname}}}}}
+            )
+            del {save_varname}
         """
 
         try:
