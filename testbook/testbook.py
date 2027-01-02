@@ -1,9 +1,25 @@
 import functools
+import os
+from pathlib import Path
 from unittest.mock import DEFAULT
 
 import nbformat
 
 from .client import TestbookNotebookClient
+
+
+def _read_notebook(nb):
+    if isinstance(nb, nbformat.NotebookNode):
+        return nb
+    if isinstance(nb, (str, os.PathLike)) and Path(nb).suffix.lower() != '.ipynb':
+        try:
+            import jupytext
+        except ImportError as exc:
+            raise ImportError(
+                f'Reading {nb!r} requires jupytext; run `pip install jupytext`.'
+            ) from exc
+        return jupytext.read(nb)
+    return nbformat.read(nb, as_version=4)
 
 
 class testbook:
@@ -37,9 +53,7 @@ class testbook:
     ):
         self.execute = execute
         self.client = TestbookNotebookClient(
-            nbformat.read(nb, as_version=4)
-            if not isinstance(nb, nbformat.NotebookNode)
-            else nb,
+            _read_notebook(nb),
             timeout=timeout,
             allow_errors=allow_errors,
             kernel_name=kernel_name,
