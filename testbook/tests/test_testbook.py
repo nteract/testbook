@@ -1,3 +1,6 @@
+import sys
+from types import SimpleNamespace
+
 import nbformat
 import pytest
 
@@ -76,3 +79,27 @@ def test_function_with_testbook_decorator_returns_value():
         return 'This should be returned'
 
     assert test_function() == 'This should be returned'
+
+
+def test_testbook_non_ipynb_uses_jupytext(monkeypatch, tmp_path):
+    nb_file = tmp_path / 'notebook.py'
+    nb_file.write_text('# %%\nx = 1\n')
+    fake_nb = nbformat.v4.new_notebook()
+    calls = []
+
+    def fake_read(path):
+        calls.append(path)
+        return fake_nb
+
+    monkeypatch.setitem(sys.modules, 'jupytext', SimpleNamespace(read=fake_read))
+    with testbook(nb_file) as tb:
+        assert tb.code_cells_executed == 0
+    assert calls == [nb_file]
+
+
+def test_testbook_non_ipynb_without_jupytext_raises(monkeypatch, tmp_path):
+    nb_file = tmp_path / 'notebook.py'
+    nb_file.write_text('# %%\nx = 1\n')
+    monkeypatch.setitem(sys.modules, 'jupytext', None)
+    with pytest.raises(ImportError, match='pip install jupytext'):
+        testbook(nb_file)
